@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>settleup</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>settle<span>up</span></h1>
+    <p>Split shared expenses and see who pays whom.</p>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="people-h">
+      <h2 id="people-h">People</h2>
+      <input id="people" aria-label="People, comma separated" placeholder="Ana, Ben, Chloe">
+    </section>
+
+    <section class="card" aria-labelledby="add-h">
+      <h2 id="add-h">Add an expense</h2>
+      <form id="add" autocomplete="off">
+        <input name="description" placeholder="What for?" required>
+        <select name="paidBy" aria-label="Paid by"></select>
+        <input name="amount" inputmode="decimal" placeholder="Amount, e.g. 42.50" required>
+        <select name="split" aria-label="How to split"></select>
+        <input name="details" aria-label="Split details" placeholder="Details" hidden>
+        <input name="participants" placeholder="Who shares it? (blank = everyone)">
+        <button type="submit">Add</button>
+      </form>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="exp-h">
+      <h2 id="exp-h">Expenses</h2>
+      <ul id="expenses" class="list"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="res-h">
+      <h2 id="res-h">Who pays whom</h2>
+      <ul id="transfers" class="list"></ul>
+      <h3>Balances</h3>
+      <ul id="balances" class="list"></ul>
+      <div id="exports" class="row"></div>
+    </section>
+
+    <div id="plugins"></div>
+  </main>
+
+  <footer id="build">loading build info…</footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

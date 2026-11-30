@@ -1,0 +1,59 @@
+name: Deploy to GitHub Pages
+
+# Merging to main publishes the site. The last job proves the live page is the commit that was merged.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: The live site reports this commit
+        env:
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          want="${GITHUB_SHA::7}"
+          for i in $(seq 1 30); do
+            got=$(curl -fsS "${URL}build-info.json?cb=$RANDOM" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).sha" || true)
+            echo "attempt $i: live=$got want=$want"
+            [ "$got" = "$want" ] && exit 0
+            sleep 10
+          done
+          echo "the live site never reported $want"; exit 1
