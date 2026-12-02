@@ -52,9 +52,37 @@ test('model: the demo data settles to exact, known numbers', () => {
   ]);
 });
 
+test('model: invalid expenses are rejected with readable, aggregated errors', () => {
+  const cabin = { id: 1, description: 'Cabin', paidBy: 'Zed', amount: 100, participants: ['a'], split: 'equal', details: '' };
+  const dinner = { id: 2, description: 'Dinner', paidBy: 'a', amount: 100, participants: ['nobody'], split: 'equal', details: '' };
+  assert.throws(
+    () => compute({ people: ['a', 'b'], expenses: [cabin, dinner] }, byMode),
+    (error) => {
+      assert.match(error.message, /Cabin: paid by "Zed" is not in the group/);
+      assert.match(error.message, /Dinner: participant "nobody" is not in the group/);
+      return true;
+    },
+  );
+});
+
+test('model: removing a person with an existing expense is rejected', () => {
+  const expense = { id: 1, description: 'Cabin', paidBy: 'a', amount: 100, participants: ['a', 'b'], split: 'equal', details: '' };
+  assert.throws(
+    () => compute({ people: ['a'], expenses: [expense] }, byMode),
+    /Cabin: participant "b" is not in the group/,
+  );
+});
+
+test('model: valid expenses remain unchanged', () => {
+  const expense = { id: 1, description: 'Dinner', paidBy: 'a', amount: 100, participants: ['a', 'b'], split: 'equal', details: '' };
+  const result = compute({ people: ['a', 'b'], expenses: [expense] }, byMode);
+  assert.deepEqual(result.expenses, [expense]);
+  assert.deepEqual(expense.participants, ['a', 'b']);
+});
+
 test('model: an expense with no participants is shared by everyone', () => {
   const r = compute(
-    { people: ['a', 'b'], expenses: [{ id: 1, paidBy: 'a', amount: 100, participants: [], split: 'equal', details: '' }] },
+    { people: ['a', 'b'], expenses: [{ id: 1, description: 'Shared expense', paidBy: 'a', amount: 100, participants: [], split: 'equal', details: '' }] },
     byMode,
   );
   assert.deepEqual(r.balances, { a: 50, b: -50 });
